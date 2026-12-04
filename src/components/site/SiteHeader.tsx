@@ -67,7 +67,7 @@ export async function SiteHeader({ floating = false }: { floating?: boolean }) {
           meta:
             folder.childCount > 0
               ? `${folder.childCount} 子专题`
-              : `${folder.count} 张`,
+              : `${folder.contentCount} 张`,
         })),
         { label: "更多专题", href: "/folders", en: "MORE", meta: "全部" },
       ],

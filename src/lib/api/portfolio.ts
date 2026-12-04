@@ -15,6 +15,7 @@ import type {
 import type {
   AlbumSummary,
   AlbumView,
+  CoverCandidate,
   FolderSummary,
   FolderView,
   FrameView,
@@ -93,6 +94,18 @@ function toPhotoView(photo: Photo): PhotoView {
     ...photo,
     srcUrl: withBasePath(photo.src),
     thumbUrl: withBasePath(photo.thumb || photo.src),
+  };
+}
+
+function toCoverCandidate(photo: Photo): CoverCandidate {
+  return {
+    id: photo.id,
+    srcUrl: withBasePath(photo.src),
+    thumbUrl: withBasePath(photo.thumb || photo.src),
+    width: photo.width,
+    height: photo.height,
+    title: photo.title,
+    camera: photo.camera,
   };
 }
 
@@ -184,11 +197,32 @@ function buildFolderSummary(
   photos: Photo[],
   accent: Accent,
   childCount = 0,
+  descendantPhotos: Photo[] = [],
 ): FolderSummary {
   const sorted = sortPhotosByTakenDateDesc(photos);
-  const latestTakenAt = latestOf(sorted);
+  const descendants = sortPhotosByTakenDateDesc(descendantPhotos);
+  const latestCandidates = [latestOf(sorted), latestOf(descendants)].filter(
+    (value): value is string => Boolean(value),
+  );
+  const latestTakenAt =
+    latestCandidates.length > 0
+      ? latestCandidates.sort((a, b) => isoTime(b) - isoTime(a))[0]
+      : null;
   const cover =
-    sorted.find((photo) => photo.id === folder.coverPhotoId) ?? sorted[0] ?? null;
+    sorted.find((photo) => photo.id === folder.coverPhotoId) ??
+    sorted[0] ??
+    descendants[0] ??
+    null;
+  // 封面随机池：本专题照片在前，子专题照片在后，保证父专题也有封面；
+  // 同一张照片可能同时属于父专题和子专题，这里按 id 去重避免随机权重偏移。
+  const poolSource = [...sorted, ...descendants];
+  const seen = new Set<string>();
+  const coverPool: CoverCandidate[] = [];
+  for (const photo of poolSource) {
+    if (seen.has(photo.id)) continue;
+    seen.add(photo.id);
+    coverPool.push(toCoverCandidate(photo));
+  }
 
   return {
     id: folder.id,
@@ -199,12 +233,40 @@ function buildFolderSummary(
     parentId: folder.parentId,
     createdAt: folder.createdAt,
     cover: cover ? toPhotoView(cover) : null,
+    coverPool,
     count: sorted.length,
+    // 与封面池同源：按 id 去重后的总数，避免照片同时属于父/子专题时重复计数。
+    contentCount: coverPool.length,
     latestTakenAt,
-    tags: uniqueTags(sorted.flatMap((photo) => photo.tags)),
+    tags: uniqueTags(
+      [...sorted, ...descendants].flatMap((photo) => photo.tags),
+    ),
     accent,
     childCount,
   };
+}
+
+/** 递归收集某个专题下所有子专题引用的照片（不含自身）。 */
+function collectDescendantPhotos(
+  data: PortfolioData,
+  index: Map<string, { photo: Photo; albumId: string }>,
+  rootId: string,
+): Photo[] {
+  const result: Photo[] = [];
+  const seen = new Set<string>();
+  const walk = (parentId: string) => {
+    for (const child of data.folders) {
+      if (child.parentId !== parentId || seen.has(child.id)) continue;
+      seen.add(child.id);
+      for (const photoId of data.folderPhotos[child.id] ?? []) {
+        const photo = index.get(photoId)?.photo;
+        if (photo) result.push(photo);
+      }
+      walk(child.id);
+    }
+  };
+  walk(rootId);
+  return result;
 }
 
 export async function getFolders(): Promise<FolderSummary[]> {
@@ -226,6 +288,7 @@ export async function getFolders(): Promise<FolderSummary[]> {
       photos,
       ACCENTS[i % ACCENTS.length],
       childCounts.get(folder.id) ?? 0,
+      collectDescendantPhotos(data, index, folder.id),
     );
   });
 }
@@ -257,6 +320,7 @@ export async function getFolderBySlug(slug: string): Promise<FolderView | null> 
       itemPhotos,
       ACCENTS[data.folders.indexOf(item) % ACCENTS.length],
       childCounts.get(item.id) ?? 0,
+      collectDescendantPhotos(data, index, item.id),
     );
   };
 
@@ -270,9 +334,17 @@ export async function getFolderBySlug(slug: string): Promise<FolderView | null> 
 
   const summary = summaryFor(folder);
 
+  // 父专题本身可能没有直接引用的照片：把子专题作品一并纳入页面，
+  // 这样进入父专题也能看到封面与全部作品。
+  const combined = new Map<string, Photo>();
+  for (const photo of photos) combined.set(photo.id, photo);
+  for (const photo of collectDescendantPhotos(data, index, folder.id)) {
+    if (!combined.has(photo.id)) combined.set(photo.id, photo);
+  }
+
   return {
     ...summary,
-    photos: sortPhotosByTakenDateDesc(photos).map(toPhotoView),
+    photos: sortPhotosByTakenDateDesc([...combined.values()]).map(toPhotoView),
     children,
     parent: parentFolder ? summaryFor(parentFolder) : null,
   };

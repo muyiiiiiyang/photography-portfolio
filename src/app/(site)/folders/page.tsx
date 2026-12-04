@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { CollectionCard } from "@/components/site/CollectionCard";
+import { SeriesCard } from "@/components/site/SeriesCard";
 import { getFolders, getSiteConfig } from "@/lib/api/portfolio";
 import { formatYear } from "@/lib/format";
 
@@ -58,14 +58,14 @@ export default async function FoldersPage() {
               const visibleChildren = children.slice(0, 3);
               return (
                 <div key={folder.id}>
-                  <CollectionCard
+                  <SeriesCard
                     href={`/folders/${folder.slug}`}
-                    code="S"
                     index={index}
                     title={folder.title}
                     subtitle={folder.subtitle}
                     cover={folder.cover}
-                    count={folder.count}
+                    coverPool={folder.coverPool}
+                    count={folder.contentCount}
                     year={formatYear(folder.latestTakenAt)}
                     tags={folder.tags}
                     priority={index < 3}
@@ -88,7 +88,7 @@ export default async function FoldersPage() {
                                 {child.title}
                               </span>
                               <span className="flex shrink-0 items-center gap-2 font-mono text-[9px] text-ink/35">
-                                {child.count} 张
+                                {child.contentCount} 张
                                 <span
                                   aria-hidden
                                   className="transition-transform duration-300 group-hover:translate-x-1"

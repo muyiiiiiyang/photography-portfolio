@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { CollectionGallery } from "@/components/site/CollectionGallery";
-import type { FolderSummary, PhotoView } from "@/lib/view-types";
+import { RandomHeroCover } from "@/components/site/RandomHeroCover";
+import type { CoverCandidate, FolderSummary, PhotoView } from "@/lib/view-types";
 
 export interface CollectionViewProps {
   code: string;
@@ -10,6 +11,8 @@ export interface CollectionViewProps {
   description?: string;
   meta: { label: string; value: string }[];
   cover: PhotoView | null;
+  /** 提供后封面会从该池中随机抽取，每次打开都不一样 */
+  coverPool?: CoverCandidate[];
   photos: PhotoView[];
   childSeries?: FolderSummary[];
   backHref: string;
@@ -24,6 +27,7 @@ export function CollectionView({
   description,
   meta,
   cover,
+  coverPool,
   photos,
   childSeries,
   backHref,
@@ -109,7 +113,7 @@ export function CollectionView({
                       {child.title}
                     </span>
                     <span className="mt-1 block truncate font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">
-                      {child.count} frames · {child.childCount} 子专题
+                      {child.contentCount} frames · {child.childCount} 子专题
                     </span>
                   </span>
                   <span
@@ -127,24 +131,7 @@ export function CollectionView({
 
       {cover ? (
         <div className="mx-auto max-w-[1560px] px-5 pt-10 sm:px-8 lg:px-12">
-          <figure>
-            <div className="relative overflow-hidden border border-ink/20 bg-paper-2">
-              <img
-                src={cover.srcUrl}
-                alt={cover.title ?? title}
-                width={cover.width}
-                height={cover.height}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="max-h-[52vh] w-full object-cover"
-              />
-            </div>
-            <figcaption className="mt-3 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/50">
-              <span>{cover.title ?? title}</span>
-              <span>Cover / {cover.camera ?? "—"}</span>
-            </figcaption>
-          </figure>
+          <RandomHeroCover title={title} cover={cover} pool={coverPool ?? []} />
         </div>
       ) : null}
 

@@ -23,9 +23,24 @@ export interface AlbumView extends AlbumSummary {
   photos: PhotoView[];
 }
 
+export interface CoverCandidate {
+  id: string;
+  srcUrl: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+  title?: string;
+  camera?: string;
+}
+
 export interface FolderSummary extends Omit<Folder, "coverPhotoId"> {
   cover: PhotoView | null;
+  /** 专题（含子专题）内的全部照片，供前端随机抽取封面 */
+  coverPool: CoverCandidate[];
+  /** 本专题直接引用的照片数量 */
   count: number;
+  /** 含子专题在内的作品总数 */
+  contentCount: number;
   latestTakenAt: string | null;
   tags: string[];
   accent: Accent;

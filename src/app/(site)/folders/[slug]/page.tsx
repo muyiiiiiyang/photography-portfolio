@@ -81,7 +81,10 @@ export default async function FolderPage({ params }: FolderPageProps) {
       subtitle={folder.subtitle}
       description={folder.description}
       meta={[
-        { label: "作品", value: `${String(folder.count).padStart(2, "0")} frames` },
+        {
+          label: "作品",
+          value: `${String(folder.contentCount).padStart(2, "0")} frames`,
+        },
         ...(folder.parent
           ? []
           : [
@@ -94,6 +97,7 @@ export default async function FolderPage({ params }: FolderPageProps) {
         { label: "最近拍摄", value: formatDate(folder.latestTakenAt) },
       ]}
       cover={folder.cover}
+      coverPool={folder.coverPool}
       photos={folder.photos}
       childSeries={folder.children}
       backHref={backHref}

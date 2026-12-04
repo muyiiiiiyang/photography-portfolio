@@ -249,6 +249,7 @@ node scripts/import-folder.mjs --dir "D:\photos\inbox" --album street-night --ta
 - 品牌名：前台左上角、首页大字、页脚、浏览器标题与 Studio 标题均读取 `config.photographer`，不要再硬编码 `Bok_Hamm`。
 - 导航：`SiteHeader`（服务端，读取 albums / folders / `config.navAlbumIds` / `config.navFolderIds`）→ `SiteNav`（客户端 hover 子目录面板）。「作品集」为四组可配置相册 + 更多作品集；「专题」为四组可配置顶级专题 + 更多专题，子专题在专题页内浏览。
 - 专题页：`/folders` 展示顶级专题与子专题列表；每个主专题下方最多展示 3 个子专题，并固定提供「更多内容」进入该主专题；`/folders/[slug]` 同时支持父/子专题，顶部展示子专题入口。
+- 专题封面随机：`src/components/site/SeriesCard.tsx`（索引页卡片）与 `src/components/site/RandomHeroCover.tsx`（专题详情页顶部）在客户端挂载后从 `FolderSummary.coverPool` 随机抽取一张照片作为封面，每次打开页面都不同；首屏先用服务端 `cover` 保证无 JS 也能显示，`setState` 放在 `setTimeout(0)` 里以避开 `react-hooks/set-state-in-effect`。`coverPool` 由 `src/lib/api/portfolio.ts` 的 `collectDescendantPhotos()` 递归汇总本专题与所有子专题的照片并按 id 去重，因此父专题即使自身没有直接引用照片也有封面。`FolderSummary.count` 是自身照片数，`contentCount` 是含子专题的总数（卡片角标、导航下拉、专题 meta 都用 `contentCount`）。
 - 前台布局：`src/app/(site)/layout.tsx`（页头/页脚），路由组不影响 URL。
 - 作品墙：`PhotoGallery`（客户端灯箱，Portal 到 `body`，白色毛玻璃遮罩 + 从点击缩略图位置开始的共享缩放开关动画，简介与说明居中显示）；打开时保留原生滚动条、用 `wheel` / `touchmove` / 键盘事件阻止背景滚动，避免滚动条消失造成的页面抖动；先用缩略图撑开灯箱再后台替换大图。相册卡片：`CollectionCard`（作品集封面使用 3:2 比例，无彩色偏移描边）；筛选：`WorksExplorer`（xl 四列）。
 - 相册详情：`CollectionView` 顶部封面限高 52vh；`CollectionGallery` 默认展示工作台拖动的手动顺序，按钮可循环切换「手动 → 拍摄时间倒序 → 拍摄时间正序」。

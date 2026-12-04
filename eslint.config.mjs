@@ -18,6 +18,7 @@ export default defineConfig([
     "next-env.d.ts",
     "scripts/**",
     ".stash/**",
+    ".shots/**",
     "ver1.0/**",
     "ver1.5/**",
     "ver1.5.2/**",

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { PhotoView } from "@/lib/view-types";
+import type { CoverCandidate } from "@/lib/view-types";
 
 interface CollectionCardProps {
   href: string;
@@ -8,7 +8,7 @@ interface CollectionCardProps {
   index: number;
   title: string;
   subtitle?: string;
-  cover: PhotoView | null;
+  cover: CoverCandidate | null;
   count: number;
   year: string;
   location?: string;
